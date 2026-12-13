@@ -1,8 +1,8 @@
 <template>
 	<div
 		ref="rootElement"
-		@mouseenter="showDetails"
-		@mouseleave="hideDetails"
+		@pointerenter="showDetails"
+		@pointerleave="hideDetails"
 		@focusin="showDetails"
 		@focusout="hideDetails"
 	>
@@ -100,6 +100,7 @@ const closeDetails = () => {
 	detailsVisible.value = false
 	bubbleStyle.value = undefined
 	window.removeEventListener('keydown', dismissOnEscape)
+	window.removeEventListener('pointerdown', dismissOnTouch, true)
 	window.removeEventListener('scroll', schedulePosition)
 	window.removeEventListener('resize', schedulePosition)
 	window.cancelAnimationFrame(positionFrame)
@@ -110,17 +111,24 @@ const dismissOnEscape = (event: KeyboardEvent) => {
 	if (event.key === 'Escape') closeDetails()
 }
 
+const dismissOnTouch = (event: PointerEvent) => {
+	if (event.pointerType === 'touch') closeDetails()
+}
+
 const scheduleHover = () => {
 	window.clearTimeout(hoverTimer)
 	hoverTimer = window.setTimeout(openDetails, hoverDelay)
 }
 
-const showDetails = (event: MouseEvent | FocusEvent) => {
+const showDetails = (event: PointerEvent | FocusEvent) => {
+	if ('pointerType' in event && event.pointerType !== 'mouse') return
+	if (event.type === 'focusin' && !(event.target instanceof Element && event.target.matches(':focus-visible'))) return
 	window.clearTimeout(leaveTimer)
 	if (detailsVisible.value) return
-	if (event.type === 'focusin' && !(event.target instanceof Element && event.target.matches(':focus-visible'))) return
 	window.addEventListener('keydown', dismissOnEscape)
-	if (event.type === 'mouseenter') {
+	// 混合输入设备上，从鼠标切换到触摸时也要取消待显示的简介。
+	window.addEventListener('pointerdown', dismissOnTouch, { capture: true, passive: true })
+	if (event.type === 'pointerenter') {
 		// 滚动经过卡片时只重置计时，停稳后再测量和渲染。
 		window.addEventListener('scroll', scheduleHover, { passive: true })
 		scheduleHover()
@@ -142,9 +150,10 @@ const openDetails = () => {
 	nextTick(positionBubble)
 }
 
-const hideDetails = (event: MouseEvent | FocusEvent) => {
+const hideDetails = (event: PointerEvent | FocusEvent) => {
+	if ('pointerType' in event && event.pointerType !== 'mouse') return
 	const root = rootElement.value
-	if (event.type === 'mouseleave' && detailsVisible.value) {
+	if (event.type === 'pointerleave' && detailsVisible.value) {
 		if (root?.querySelector(':focus-visible')) return
 		// 斜向移入更宽的悬浮窗时，允许指针短暂离开卡片边缘。
 		leaveTimer = window.setTimeout(closeDetails, 100)

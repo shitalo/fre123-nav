@@ -152,38 +152,56 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 
 .resource-tabs {
 	isolation: isolate;
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
 	gap: 2px;
-	min-width: 0;
+	width: fit-content;
+	max-width: 100%;
 	padding: 3px;
-	border-radius: 18px;
-	background: var(--site-glass-track);
-	box-shadow: inset 0 1px 2px rgb(43 71 103 / 12%), 0 1px 0 var(--site-glass-edge);
+	border-radius: 999px;
+	background: linear-gradient(155deg, rgb(255 255 255 / 22%), transparent 60%), var(--site-glass-track);
+	box-shadow: inset 0 1px 2px rgb(43 71 103 / 11%), inset 0 -1px 0 var(--site-glass-edge),
+		0 0 0 1px rgb(60 85 118 / 4%);
 	-webkit-backdrop-filter: var(--site-glass-light-filter);
 	backdrop-filter: var(--site-glass-light-filter);
 }
 
 .resource-tab {
 	position: relative;
+	min-width: 0;
 	min-height: 30px;
-	padding: 5px 11px;
+	padding: 5px 14px;
 	border-radius: 999px;
-	color: var(--site-muted);
+	color: color-mix(in srgb, var(--site-muted), var(--site-ink) 15%);
 	font-size: 13px;
 	font-weight: 500;
 	overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {
-	.resource-tab:not([aria-pressed='true']):hover {
-		background: rgb(255 255 255 / 48%);
+	.resource-tab[aria-pressed='false']:hover:not(:active) {
+		background: rgb(255 255 255 / 15%);
 		color: var(--site-ink);
 	}
 }
 
 .resource-tab[aria-pressed='true'] {
-	color: var(--site-accent);
+	color: color-mix(in srgb, var(--site-accent), var(--site-ink) 12%);
+	font-weight: 600;
+}
+
+.resource-tab .site-glass-indicator {
+	--indicator-fill: linear-gradient(165deg, var(--site-surface) 10%, #f5fbffeb 55%, #d4eafddb);
+	box-shadow: inset 0 1px 0 var(--site-glass-edge), inset 0 -1px 2px rgb(52 107 168 / 14%),
+		0 1px 2px rgb(31 60 95 / 18%), 0 3px 6px -3px rgb(31 60 95 / 18%);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+	.resource-tab .site-glass-indicator {
+		--indicator-fill: var(--site-surface);
+		box-shadow: none;
+	}
 }
 
 .resource-tab:active {
@@ -191,11 +209,17 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 	color: var(--site-accent);
 }
 
-@media (pointer: coarse) {
-	.resource-tabs {
-		border-radius: 25px;
+@media (max-width: 639px) {
+	.resource-tabs:has(> :nth-child(4)) {
+		width: min(100%, 332px);
 	}
 
+	.resource-tabs:has(> :nth-child(4)) .resource-tab {
+		padding-inline: 5px;
+	}
+}
+
+@media (pointer: coarse) {
 	.resource-tab {
 		min-height: 44px;
 		min-width: 44px;
