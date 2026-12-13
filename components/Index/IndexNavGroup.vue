@@ -219,12 +219,21 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 }
 
 .resource-card {
+	position: relative;
 	align-self: start;
 	min-width: 0;
 	border: 1px solid rgb(41 56 80 / 5%);
 	border-radius: 18px;
 	background: var(--site-surface);
 	box-shadow: 0 1px 2px rgb(32 49 76 / 4%);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+	.resource-card {
+		transition:
+			border-color var(--site-transition),
+			box-shadow var(--site-transition);
+	}
 }
 
 .resource-card:hover,
