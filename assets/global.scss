@@ -1,5 +1,5 @@
 body {
-  background: var(--site-canvas);
+  background: linear-gradient(120deg, #e1edfa, transparent 42%, #fbefe3 105%) fixed, var(--site-canvas);
   color: var(--site-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -11,7 +11,7 @@ body {
   --site-header-height: 60px;
   --site-gutter: 16px;
   --site-max-width: 1440px;
-  --site-canvas: #f1f3f6;
+  --site-canvas: #f1f5f7;
   --site-surface: #fdfdfe;
   --site-border: #e4e7ed;
   --site-ink: #1c2028;
@@ -19,10 +19,15 @@ body {
   --site-accent: #195baf;
   --site-selected: #e6eef9;
   --site-focus: #306fb5;
-  --site-glass: rgb(253 254 255 / 75%);
+  --site-glass: var(--site-surface);
+  --site-glass-light: var(--site-surface);
+  --site-glass-track: #e3ebf3;
+  --site-glass-highlight: linear-gradient(145deg, rgb(255 255 255 / 58%), transparent 58%, rgb(173 204 242 / 16%));
   --site-glass-edge: rgb(255 255 255 / 90%);
-  --site-glass-shadow: 0 1px 2px rgb(30 45 68 / 6%), 0 8px 23px rgb(30 45 68 / 8%);
-  --site-glass-filter: blur(18px) saturate(155%);
+  --site-glass-shadow: inset 0 1px 1px rgb(255 255 255 / 85%), inset 0 -1px 2px rgb(64 101 148 / 9%),
+    0 2px 4px rgb(30 45 68 / 5%), 0 12px 32px -8px rgb(30 55 86 / 17%);
+  --site-glass-filter: none;
+  --site-glass-light-filter: none;
   --site-floating-control-size: 44px;
   --site-transition: 160ms cubic-bezier(0.22, 1, 0.36, 1);
   --el-dialog-padding-header: 16px;
@@ -35,28 +40,57 @@ body {
   --pagination-icon-color--hover: #fa8f1d；
 }
 
-.site-glass-panel {
-  border: 1px solid var(--site-glass-edge);
-  border-radius: 18px;
-  background: var(--site-surface);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 75%),
-    0 2px 5px rgb(30 45 68 / 7%),
-    0 12px 28px rgb(30 45 68 / 13%);
-}
-
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .site-glass-panel {
-    background: color-mix(in srgb, var(--site-glass), var(--site-surface) 38%);
-    -webkit-backdrop-filter: var(--site-glass-filter);
-    backdrop-filter: var(--site-glass-filter);
+  :root {
+    --site-glass: rgb(250 253 255 / 72%);
+    --site-glass-light: rgb(252 254 255 / 43%);
+    --site-glass-track: rgb(111 143 180 / 15%);
+    --site-glass-filter: blur(24px) saturate(160%);
+    --site-glass-light-filter: blur(12px) saturate(130%);
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
+.site-glass-panel {
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 22px;
+  background: var(--site-glass-highlight), color-mix(in srgb, var(--site-glass), var(--site-surface) 40%);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: var(--site-glass-filter);
+  backdrop-filter: var(--site-glass-filter);
+}
+
+.site-glass-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px solid var(--site-glass-edge);
+  background: var(--site-glass-highlight), var(--indicator-fill, var(--site-surface));
+  box-shadow: inset 0 -1px 2px rgb(72 115 166 / 10%), 0 1px 3px rgb(29 60 99 / 14%), 0 4px 10px -4px rgb(29 60 99 / 12%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-glass-panel {
+    animation: glass-panel-in 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes glass-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --site-glass: #fbfcfe;
+    --site-glass: var(--site-surface);
+    --site-glass-light: var(--site-surface);
+    --site-glass-track: #e3ebf3;
+    --site-glass-highlight: none;
     --site-glass-filter: none;
+    --site-glass-light-filter: none;
   }
 }
 
@@ -65,9 +99,7 @@ body {
     --site-ink: #131820;
     --site-muted: #3f4a58;
     --site-accent: #144c94;
-    --site-glass: #fbfcfe;
     --site-glass-edge: #7d8794;
-    --site-glass-filter: none;
   }
 }
 

@@ -36,6 +36,7 @@
 								<button
 									type="button"
 									class="directory-tab"
+									:aria-pressed="(selectedTabs.get(group.group_name) ?? group.tab_list[0].tab_name) === tab.tab_name"
 									@click="scrollToGroup(group.group_name, tab.tab_name)"
 								>
 									{{ tab.tab_name }}
@@ -53,7 +54,7 @@
 import { getNavGroupIcon } from '~/config/nav-icons'
 import type { IGroup } from '~/interface/nav'
 
-defineProps<{ navList: IGroup[] }>()
+defineProps<{ navList: IGroup[]; selectedTabs: ReadonlyMap<string, string> }>()
 
 const emit = defineEmits<{
 	selectTab: [groupName: string, tabName: string]
@@ -167,8 +168,8 @@ onUnmounted(() => {
 		max-height: calc(100dvh - var(--site-header-height) - 48px);
 		padding: 10px;
 		border: 1px solid var(--site-glass-edge);
-		border-radius: 24px;
-		background: var(--site-glass);
+		border-radius: 30px;
+		background: var(--site-glass-highlight), var(--site-glass);
 		box-shadow: var(--site-glass-shadow);
 		-webkit-backdrop-filter: var(--site-glass-filter);
 		backdrop-filter: var(--site-glass-filter);
@@ -187,7 +188,7 @@ onUnmounted(() => {
 		width: 100%;
 		min-height: 40px;
 		padding: 8px 12px;
-		border-radius: 14px;
+		border-radius: 20px;
 		color: var(--site-ink);
 		font-size: 14px;
 		text-align: left;
@@ -206,11 +207,27 @@ onUnmounted(() => {
 		color: #586e89;
 	}
 
-	.directory-group-link:hover,
-	.directory-group-link[aria-expanded='true'],
+	.directory-group-link:is(:hover, [aria-expanded='true']),
 	.directory-tab:hover {
-		background: var(--site-selected);
+		background: color-mix(in srgb, var(--site-selected), transparent 35%);
 		color: var(--site-accent);
+	}
+
+	.directory-tab[aria-pressed='true'] {
+		color: var(--site-accent);
+		background: var(--site-selected);
+		font-weight: 600;
+	}
+
+	.directory-tab[aria-pressed='true']::after {
+		content: '';
+		width: 6px;
+		height: 11px;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		transform: rotate(45deg);
+		margin: 0 4px 3px 8px;
+		flex: none;
 	}
 
 	.directory-group-link:active,
@@ -248,6 +265,7 @@ onUnmounted(() => {
 	}
 
 	.directory-panel {
+		transform-origin: left top;
 		max-height: calc(100dvh - var(--site-header-height) - 20px);
 		padding: 9px;
 		overflow-y: auto;
@@ -255,20 +273,16 @@ onUnmounted(() => {
 	}
 
 	.directory-tab {
-		display: block;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 	}
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.directory-flyout:popover-open .directory-panel {
-		animation: directory-flyout-in 140ms ease-out;
-	}
-}
-
-@keyframes directory-flyout-in {
-	from {
-		opacity: 0;
-		transform: translateX(-4px);
+	.directory-group-link,
+	.directory-tab {
+		transition: color var(--site-transition), background-color var(--site-transition);
 	}
 }
 </style>

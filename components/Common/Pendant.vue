@@ -37,7 +37,7 @@
 					</p>
 				</component>
 			</li>
-			<transition name="to-top" mode="out-in" class="">
+			<transition name="to-top">
 				<li
 					v-show="showToTopIcon"
 					id="toTopIcon"
@@ -49,7 +49,12 @@
 						title="返回顶部"
 						@click="scrollToTop()"
 					>
-						<IconsFontAwesome :size="18" icon="fas fa-arrow-up"></IconsFontAwesome>
+						<svg class="to-top-ring" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+							<circle cx="22" cy="22" r="19" opacity="0.13" />
+							<circle cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100"
+								:stroke-dashoffset="100 - scrollProgress" stroke-linecap="round" />
+						</svg>
+						<IconsFontAwesome :size="17" icon="fas fa-arrow-up" aria-hidden="true" />
 					</button>
 				</li>
 			</transition>
@@ -61,8 +66,8 @@
 import { pendantConfig } from '~/config/website'
 const { getGithubAssetUrl } = useGithubAsset()
 
-const showQrCode = ref(false)
 const showToTopIcon = ref(false)
+const scrollProgress = ref(0)
 
 const hoverIdx = ref(-1)
 const switchHoverIdx = (val: number) => {
@@ -76,17 +81,40 @@ const scrollToTop = () => {
 	})
 }
 
-const handleScroll = () => {
-	showToTopIcon.value = window.scrollY > 180
+let scrollRange = 0
+let progressFrame = 0
+let observer: ResizeObserver | undefined
+
+const updateProgress = () => {
+	progressFrame = 0
+	const y = window.scrollY
+	showToTopIcon.value = scrollRange > 0 && y > 180
+	if (showToTopIcon.value) scrollProgress.value = Math.min(100, y / scrollRange * 100)
+}
+
+const scheduleProgress = () => {
+	if (!progressFrame) progressFrame = window.requestAnimationFrame(updateProgress)
+}
+
+const measureRange = () => {
+	const { scrollHeight, clientHeight } = document.documentElement
+	scrollRange = scrollHeight - clientHeight
+	scheduleProgress()
 }
 
 onMounted(() => {
-	handleScroll()
-	window.addEventListener('scroll', handleScroll, { passive: true })
+	if (!pendantConfig.is_show) return
+	observer = new ResizeObserver(measureRange)
+	observer.observe(document.body)
+	window.addEventListener('scroll', scheduleProgress, { passive: true })
+	window.addEventListener('resize', measureRange)
 })
 
 onUnmounted(() => {
-	window.removeEventListener('scroll', handleScroll)
+	observer?.disconnect()
+	window.cancelAnimationFrame(progressFrame)
+	window.removeEventListener('scroll', scheduleProgress)
+	window.removeEventListener('resize', measureRange)
 })
 </script>
 
@@ -96,6 +124,7 @@ onUnmounted(() => {
 }
 
 #navbar-pendant {
+	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 	background: transparent;
 	border: 0;
 	box-shadow: none;
@@ -109,28 +138,11 @@ onUnmounted(() => {
 	list-style: none;
 }
 
-// .header-transition {
-// 	transition: all 0.3s ease-in-out;
-// }
-//
-.to-top-enter,
+.to-top-enter-from,
 .to-top-leave-to {
 	opacity: 0;
+	pointer-events: none;
 }
-.to-top-enter-to,
-.to-top-leave {
-	opacity: 1;
-}
-.to-top-enter-active {
-	transition: all 0.3s ease;
-}
-.to-top-leave-active {
-	transition: all 0.3s ease;
-}
-// ul > li {
-// 	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-// 	background-color: #f8f9fa;
-// }
 
 #toTopIcon {
 	display: flex;
@@ -145,6 +157,7 @@ onUnmounted(() => {
 }
 
 .to-top-button {
+	position: relative;
 	appearance: none;
 	display: flex;
 	align-items: center;
@@ -155,26 +168,32 @@ onUnmounted(() => {
 	padding: 0;
 	border: 1px solid var(--site-glass-edge);
 	border-radius: 50%;
-	background: var(--site-glass);
+	background: var(--site-glass-highlight), var(--site-glass);
 	color: var(--site-ink);
 	line-height: 1;
 	box-shadow: var(--site-glass-shadow);
 	-webkit-backdrop-filter: var(--site-glass-filter);
 	backdrop-filter: var(--site-glass-filter);
 	cursor: pointer;
-	transition:
-		transform 180ms ease,
-		background-color 180ms ease,
-		box-shadow 180ms ease;
 }
 
-.to-top-button:hover {
-	background: var(--site-surface);
-	color: var(--site-accent);
+.to-top-ring {
+	position: absolute;
+	inset: -1px;
+	width: var(--site-floating-control-size);
+	height: var(--site-floating-control-size);
+	stroke: var(--site-accent);
+	stroke-width: 2;
+	transform: rotate(-90deg);
+	pointer-events: none;
 }
 
-.to-top-button:active {
-	transform: scale(0.95);
+@media (hover: hover) and (pointer: fine) {
+	.to-top-button:hover {
+		background-color: var(--site-surface);
+		color: var(--site-accent);
+		box-shadow: var(--site-glass-shadow), 0 6px 18px rgb(41 84 140 / 16%);
+	}
 }
 
 .to-top-button:focus-visible {
@@ -182,15 +201,30 @@ onUnmounted(() => {
 	outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.to-top-button,
+@media (prefers-reduced-motion: no-preference) {
+	.to-top-enter-from,
+	.to-top-leave-to {
+		transform: translateY(6px) scale(0.9);
+	}
+
 	.to-top-enter-active,
 	.to-top-leave-active {
-		transition: none;
+		transition: opacity var(--site-transition), transform var(--site-transition);
+	}
+
+	.to-top-button {
+		transition: transform var(--site-transition), background-color var(--site-transition),
+			box-shadow var(--site-transition), color var(--site-transition);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.to-top-button:hover {
+			transform: translateY(-2px);
+		}
 	}
 
 	.to-top-button:active {
-		transform: none;
+		transform: scale(0.94);
 	}
 }
 

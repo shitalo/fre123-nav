@@ -1,6 +1,6 @@
 <template>
 	<div v-if="navList?.length" class="nav-layout">
-		<CommonNavBar :nav-list="navList" @select-tab="selectTab" />
+		<CommonNavBar :nav-list="navList" :selected-tabs="selectedTabs" @select-tab="selectTab" />
 		<div id="nav-container">
 			<IndexNavGroup
 				v-for="(nav, i) in navList"

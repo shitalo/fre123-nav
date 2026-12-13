@@ -14,7 +14,7 @@
 				/>
 				<span>{{ groupData.group_name }}</span>
 			</h2>
-			<div v-if="groupData.tab_list.length > 1" class="resource-tabs" role="group" :aria-label="groupData.group_name">
+			<div v-if="groupData.tab_list.length > 1" ref="tabsElement" class="resource-tabs" role="group" :aria-label="groupData.group_name">
 				<button
 					v-for="tab in groupData.tab_list"
 					:key="tab.tab_name"
@@ -24,6 +24,7 @@
 					:aria-controls="`nav-resources-${idx}`"
 					@click="emit('selectTab', tab.tab_name)"
 				>
+					<span v-if="currentTabData.tab_name === tab.tab_name" class="site-glass-indicator" aria-hidden="true" />
 					{{ tab.tab_name }}
 				</button>
 			</div>
@@ -38,7 +39,7 @@
 			</a>
 		</header>
 
-		<div :id="`nav-resources-${idx}`" class="resource-grid">
+		<div :id="`nav-resources-${idx}`" :key="currentTabData.tab_name" class="resource-grid">
 			<StyleTooltip
 				v-for="(item, index) in currentTabData.details.slice(0, 100)"
 				:key="`${currentTabData.tab_name}-${index}-${item.url}`"
@@ -103,6 +104,9 @@ const currentTabData = computed(() => {
 	const tabs = props.groupData.tab_list
 	return tabs.find(({ tab_name }) => tab_name === props.selectedTab) ?? tabs[0]
 })
+const tabsElement = ref<HTMLElement | null>(null)
+useGlassIndicator(tabsElement, () => currentTabData.value?.tab_name)
+
 const iconStates = reactive(new Map<string, 'loaded' | 'error'>())
 const getIconKey = (index: number) => `${currentTabData.value?.tab_name}-${index}`
 
@@ -147,34 +151,38 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 }
 
 .resource-tabs {
+	isolation: isolate;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 2px;
 	min-width: 0;
 	padding: 3px;
 	border-radius: 18px;
-	background: #e5e9ef;
+	background: var(--site-glass-track);
+	box-shadow: inset 0 1px 2px rgb(43 71 103 / 12%), 0 1px 0 var(--site-glass-edge);
+	-webkit-backdrop-filter: var(--site-glass-light-filter);
+	backdrop-filter: var(--site-glass-light-filter);
 }
 
 .resource-tab {
+	position: relative;
 	min-height: 30px;
 	padding: 5px 11px;
 	border-radius: 999px;
 	color: var(--site-muted);
 	font-size: 13px;
+	font-weight: 500;
 	overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {
-	.resource-tab:hover {
+	.resource-tab:not([aria-pressed='true']):hover {
 		background: rgb(255 255 255 / 48%);
 		color: var(--site-ink);
 	}
 }
 
 .resource-tab[aria-pressed='true'] {
-	background: var(--site-surface);
-	box-shadow: 0 1px 3px rgb(39 54 75 / 12%);
 	color: var(--site-accent);
 }
 
@@ -195,12 +203,24 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+	.resource-grid {
+		animation: resources-in 180ms ease-out;
+	}
+
 	.resource-tab {
 		transition:
 			background-color var(--site-transition),
-			box-shadow var(--site-transition),
+			transform var(--site-transition),
 			color var(--site-transition);
 	}
+
+	.resource-tab:active {
+		transform: scale(0.96);
+	}
+}
+
+@keyframes resources-in {
+	from { opacity: 0.6; }
 }
 
 .resource-featured {
@@ -220,26 +240,65 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 
 .resource-card {
 	position: relative;
-	align-self: start;
 	min-width: 0;
-	border: 1px solid rgb(41 56 80 / 5%);
 	border-radius: 18px;
-	background: var(--site-surface);
-	box-shadow: 0 1px 2px rgb(32 49 76 / 4%);
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-	.resource-card {
-		transition:
-			border-color var(--site-transition),
-			box-shadow var(--site-transition);
+/* 只移动卡片表面，避免 transform 改变 fixed 悬浮窗的定位基准。 */
+.resource-card :deep(.resource-preview-trigger) {
+	height: 100%;
+	border: 1px solid var(--site-glass-edge);
+	border-radius: inherit;
+	background: var(--site-glass-highlight), var(--site-surface);
+	background-color: color-mix(in srgb, var(--site-surface) 68%, var(--site-glass));
+	box-shadow: inset 0 -1px 2px rgb(66 94 128 / 6%), 0 2px 5px -2px rgb(32 49 76 / 12%);
+}
+
+.resource-card:focus-within :deep(.resource-preview-trigger) {
+	border-color: var(--site-focus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.resource-card:hover :deep(.resource-preview-trigger) {
+		border-color: color-mix(in srgb, var(--site-accent) 24%, var(--site-glass-edge));
+		background-color: var(--site-surface);
+		box-shadow: inset 0 1px 1px var(--site-glass-edge), 0 2px 4px rgb(32 62 96 / 6%), 0 10px 22px -7px rgb(32 62 96 / 21%);
+	}
+
+	.resource-card:hover .resource-name {
+		color: var(--site-accent);
 	}
 }
 
-.resource-card:hover,
-.resource-card:focus-within {
-	border-color: #bfd1e7;
-	box-shadow: 0 2px 7px rgb(32 49 76 / 8%);
+@media (prefers-reduced-motion: no-preference) {
+	.resource-card :deep(.resource-preview-trigger) {
+		transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow var(--site-transition),
+			border-color var(--site-transition), background-color var(--site-transition);
+	}
+
+	.resource-name,
+	.resource-source {
+		transition: color var(--site-transition), background-color var(--site-transition);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.resource-card:hover :deep(.resource-preview-trigger) {
+			transform: translateY(-2px);
+		}
+
+		.resource-icon {
+			transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		.resource-card:hover .resource-icon {
+			transform: scale(1.06);
+		}
+	}
+
+	.resource-card:active :deep(.resource-preview-trigger:active) {
+		transform: scale(0.985);
+		transition-duration: 90ms;
+	}
 }
 
 .resource-link {
@@ -281,22 +340,10 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 	visibility: hidden;
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-	.resource-icon {
-		transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.resource-card:hover .resource-icon {
-		transform: translateY(-2px) scale(1.08);
-	}
-}
-
 .resource-copy {
 	display: grid;
-	align-self: stretch;
-	align-content: start;
 	min-width: 0;
-	gap: 3px;
+	gap: 4px;
 }
 
 .resource-name {
@@ -309,7 +356,7 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 	white-space: nowrap;
 }
 
-.resource-link:hover .resource-name {
+.resource-link:is(:focus-visible, :active) .resource-name {
 	color: var(--site-accent);
 }
 
@@ -353,6 +400,25 @@ const vCheckIcon: ObjectDirective<HTMLImageElement, string> = {
 @media (max-width: 359px) {
 	.resource-grid {
 		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (min-width: 360px) and (max-width: 439px) {
+	.resource-link {
+		gap: 7px;
+		padding-inline: 8px;
+	}
+
+	.resource-icon {
+		--resource-icon-size: 30px;
+	}
+
+	.resource-name {
+		display: -webkit-box;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 	}
 }
 

@@ -1,5 +1,5 @@
 <template>
-	<header class="site-header">
+	<header class="site-header" :class="{ 'is-scrolled': isScrolled }">
 		<div id="fre123-header" class="site-wrap header-inner">
 			<a class="header-brand" :href="baseConfig.web_host" target="_blank" rel="noopener">
 				<span class="header-brand-mark">
@@ -28,9 +28,12 @@
 
 <script setup lang="ts">
 import { baseConfig, headerRightConfig } from '~/config/website'
+import { useWindowScroll } from '@vueuse/core'
 
 const { getGithubAssetUrl } = useGithubAsset()
 const group = headerRightConfig.group
+const { y } = useWindowScroll()
+const isScrolled = computed(() => y.value > 8)
 </script>
 
 <style scoped>
@@ -43,12 +46,25 @@ const group = headerRightConfig.group
 .site-header::before {
 	position: absolute;
 	inset: 0;
-	background: var(--site-glass);
-	box-shadow: 0 1px 0 rgb(41 56 80 / 7%);
-	-webkit-backdrop-filter: var(--site-glass-filter);
-	backdrop-filter: var(--site-glass-filter);
+	background: linear-gradient(180deg, rgb(255 255 255 / 30%), transparent), var(--site-glass-light);
+	box-shadow: inset 0 -1px 0 rgb(255 255 255 / 52%);
+	-webkit-backdrop-filter: var(--site-glass-light-filter);
+	backdrop-filter: var(--site-glass-light-filter);
 	content: '';
 	pointer-events: none;
+}
+
+.site-header.is-scrolled::before {
+	background-color: var(--site-glass);
+	box-shadow: inset 0 -1px 0 var(--site-glass-edge), 0 5px 20px rgb(39 64 99 / 9%);
+	-webkit-backdrop-filter: var(--site-glass-filter);
+	backdrop-filter: var(--site-glass-filter);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.site-header::before {
+		transition: background-color 220ms, box-shadow 220ms, backdrop-filter 220ms;
+	}
 }
 
 .header-inner {
@@ -75,25 +91,14 @@ const group = headerRightConfig.group
 	text-decoration: none;
 }
 
-.header-brand::after {
-	position: absolute;
-	bottom: 0;
-	left: 0;
-	width: 36px;
-	height: 2px;
-	border-radius: 2px 2px 0 0;
-	background: #e5b84d;
-	content: '';
-}
-
 .header-brand-mark {
 	display: grid;
 	place-items: center;
 	height: 36px;
 	border: 1px solid #f3e6c2;
 	border-radius: 13px;
-	background: #fff7df;
-	box-shadow: inset 0 1px #fffbef;
+	background: linear-gradient(145deg, #fffdf6, #ffedbf);
+	box-shadow: inset 0 1px #fffef7, 0 2px 6px rgb(137 94 16 / 10%);
 }
 
 .header-brand-mark img {
@@ -143,6 +148,7 @@ const group = headerRightConfig.group
 }
 
 .header-submenu {
+	transform-origin: top right;
 	position: absolute;
 	top: 100%;
 	right: 0;

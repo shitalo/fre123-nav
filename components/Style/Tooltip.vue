@@ -45,6 +45,9 @@ const detailsVisible = ref(false)
 const clippedTitle = ref('')
 const opensAbove = ref(false)
 const bubbleStyle = ref<Record<string, string>>()
+const hoverDelay = 150
+let hoverTimer: number | undefined
+let leaveTimer: number | undefined
 let positionFrame = 0
 
 const positionBubble = () => {
@@ -91,6 +94,9 @@ const isClipped = (element: HTMLElement | null) =>
 	(element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight)
 
 const closeDetails = () => {
+	window.clearTimeout(leaveTimer)
+	window.clearTimeout(hoverTimer)
+	window.removeEventListener('scroll', scheduleHover)
 	detailsVisible.value = false
 	bubbleStyle.value = undefined
 	window.removeEventListener('keydown', dismissOnEscape)
@@ -104,15 +110,33 @@ const dismissOnEscape = (event: KeyboardEvent) => {
 	if (event.key === 'Escape') closeDetails()
 }
 
-const showDetails = (event: MouseEvent | FocusEvent) => {
-	if (event.type === 'focusin' && !(event.target instanceof Element && event.target.matches(':focus-visible'))) return
+const scheduleHover = () => {
+	window.clearTimeout(hoverTimer)
+	hoverTimer = window.setTimeout(openDetails, hoverDelay)
+}
 
+const showDetails = (event: MouseEvent | FocusEvent) => {
+	window.clearTimeout(leaveTimer)
+	if (detailsVisible.value) return
+	if (event.type === 'focusin' && !(event.target instanceof Element && event.target.matches(':focus-visible'))) return
+	window.addEventListener('keydown', dismissOnEscape)
+	if (event.type === 'mouseenter') {
+		// 滚动经过卡片时只重置计时，停稳后再测量和渲染。
+		window.addEventListener('scroll', scheduleHover, { passive: true })
+		scheduleHover()
+		return
+	}
+	openDetails()
+}
+
+const openDetails = () => {
+	window.clearTimeout(hoverTimer)
+	window.removeEventListener('scroll', scheduleHover)
 	const title = document.getElementById(props.titleElementId)
 	clippedTitle.value = title && isClipped(title) ? title.textContent?.trim() ?? '' : ''
-	if (!description.value && !clippedTitle.value) return
+	if (!description.value && !clippedTitle.value) return closeDetails()
 
 	detailsVisible.value = true
-	window.addEventListener('keydown', dismissOnEscape)
 	window.addEventListener('scroll', schedulePosition, { passive: true })
 	window.addEventListener('resize', schedulePosition)
 	nextTick(positionBubble)
@@ -120,7 +144,12 @@ const showDetails = (event: MouseEvent | FocusEvent) => {
 
 const hideDetails = (event: MouseEvent | FocusEvent) => {
 	const root = rootElement.value
-	if (event.type === 'mouseleave' && root?.querySelector(':focus-visible')) return
+	if (event.type === 'mouseleave' && detailsVisible.value) {
+		if (root?.querySelector(':focus-visible')) return
+		// 斜向移入更宽的悬浮窗时，允许指针短暂离开卡片边缘。
+		leaveTimer = window.setTimeout(closeDetails, 100)
+		return
+	}
 	if (event.type === 'focusout') {
 		if (root?.matches(':hover')) return
 		if (event.relatedTarget instanceof Node && root?.contains(event.relatedTarget)) return
@@ -346,11 +375,6 @@ onBeforeUnmount(closeDetails)
 	from {
 		opacity: 0;
 		scale: 0.965;
-		filter: blur(3px);
-	}
-
-	to {
-		filter: blur(0);
 	}
 }
 </style>
