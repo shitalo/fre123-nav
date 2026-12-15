@@ -10,6 +10,7 @@
 		"prepare:site-data": "yarn prepare:static-data && yarn prepare:github-assets",
 		"build": "yarn prepare:site-data && node ./node_modules/nuxt/bin/nuxt.mjs build",
 		"dev": "yarn prepare:site-data && node ./node_modules/nuxt/bin/nuxt.mjs dev",
+		"dev:lan": "yarn run dev --public",
 		"generate": "yarn prepare:site-data && node ./node_modules/nuxt/bin/nuxt.mjs generate",
 		"preview": "node ./node_modules/nuxt/bin/nuxt.mjs preview",
 		"postinstall": "node ./node_modules/nuxt/bin/nuxt.mjs prepare"

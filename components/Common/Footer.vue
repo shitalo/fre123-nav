@@ -3,9 +3,9 @@
 		<div class="site-wrap footer-inner">
 			<span>
 				Powered by
-				<a href="https://github.com/fre123-com/fre123-nav" target="_blank" rel="noopener">FRE123</a>
+				<a href="https://github.com/fre123-com/fre123-nav" target="_blank" rel="noopener">FRE123</a> &amp;
+				<a href="https://github.com/shitalo" target="_blank" rel="noopener">shitalo</a>
 			</span>
-			<CommonGithubAssetStatus />
 			<div
 				v-if="footerRightConfig.is_show && footerRightConfig.list.length > 0"
 				class="flex text-[20px] text-black"

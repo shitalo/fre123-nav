@@ -27,11 +27,6 @@ const main = async () => {
 
 	const homeNavList = buildHomeNavList(navConfig)
 
-	await fs.rm(STATIC_DATA_DIR, {
-		recursive: true,
-		force: true,
-	})
-
 	await writeJsonFile(NAV_LIST_FILE, homeNavList)
 	console.log(
 		`[static-data] wrote nav list -> ${path.relative(PROJECT_ROOT, NAV_LIST_FILE)} (${homeNavList.length} group(s))`,

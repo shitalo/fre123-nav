@@ -21,162 +21,7 @@ const jiti = createJiti(import.meta.url, {
 	fsCache: false,
 })
 
-const IMAGE_EXTENSION_SET = new Set([
-	'.apng',
-	'.avif',
-	'.gif',
-	'.ico',
-	'.jpeg',
-	'.jpg',
-	'.png',
-	'.svg',
-	'.webp',
-	'.x-icon',
-	'.vnd.microsoft.icon',
-])
-
-const CONTENT_TYPE_EXTENSION_MAP = new Map([
-	['image/apng', '.apng'],
-	['image/avif', '.avif'],
-	['image/gif', '.gif'],
-	['image/jpeg', '.jpg'],
-	['image/jpg', '.jpg'],
-	['image/png', '.png'],
-	['image/svg+xml', '.svg'],
-	['image/webp', '.webp'],
-	['image/x-icon', '.ico'],
-	['image/vnd.microsoft.icon', '.ico'],
-])
-
-const IMAGE_EXTENSION_SUFFIX_LIST = Array.from(IMAGE_EXTENSION_SET).sort((left, right) => {
-	return right.length - left.length
-})
-
-const normalizeImageExtension = (extension) => {
-	const normalizedExtension = extension.toLowerCase()
-
-	if (normalizedExtension === '.jpeg') {
-		return '.jpg'
-	}
-
-	if (normalizedExtension === '.x-icon' || normalizedExtension === '.vnd.microsoft.icon') {
-		return '.ico'
-	}
-
-	return normalizedExtension
-}
-
-const getExtensionFromUrl = (urlString) => {
-	try {
-		const url = new URL(urlString)
-		const normalizedPathname = url.pathname.toLowerCase()
-
-		for (const extensionSuffix of IMAGE_EXTENSION_SUFFIX_LIST) {
-			if (normalizedPathname.endsWith(extensionSuffix)) {
-				return normalizeImageExtension(extensionSuffix)
-			}
-		}
-
-		const extension = path.posix.extname(url.pathname)
-		return extension ? normalizeImageExtension(extension) : null
-	} catch {
-		return null
-	}
-}
-
-const getExtensionFromContentType = (contentType) => {
-	if (!contentType) {
-		return null
-	}
-
-	const normalizedContentType = contentType.split(';')[0].trim().toLowerCase()
-	return CONTENT_TYPE_EXTENSION_MAP.get(normalizedContentType) ?? null
-}
-
-const isLikelyImageAsset = (urlString) => {
-	const extension = getExtensionFromUrl(urlString)
-	return extension ? IMAGE_EXTENSION_SET.has(extension) : false
-}
-
-const extractNestedGithubUrl = (input) => {
-	const match = input.match(/https?:\/\/[^/]+\/(https?:\/\/.+)$/i)
-	return match?.[1] ?? null
-}
-
-const normalizeRemoteImageUrl = (input) => {
-	if (!input) {
-		return null
-	}
-
-	const nestedGithubUrl = extractNestedGithubUrl(input)
-	if (nestedGithubUrl) {
-		return normalizeRemoteImageUrl(nestedGithubUrl)
-	}
-
-	try {
-		const url = new URL(input)
-		const { hostname, pathname } = url
-
-		if (hostname.endsWith('.jsdelivr.net') && pathname.startsWith('/gh/')) {
-			const segments = pathname.split('/').filter(Boolean)
-			if (segments.length < 4) {
-				return null
-			}
-
-			const owner = segments[1]
-			const repoWithRef = segments[2]
-			const restPath = segments.slice(3)
-			const [repo, ref = 'master'] = repoWithRef.split('@')
-			if (!owner || !repo || restPath.length === 0) {
-				return null
-			}
-
-			return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${restPath.join('/')}`
-		}
-
-		if (hostname === 'raw.githubusercontent.com') {
-			const segments = pathname.split('/').filter(Boolean)
-			if (segments.length < 4) {
-				return null
-			}
-
-			const [owner, repo, ref, ...restPath] = segments
-			if (!owner || !repo || !ref || restPath.length === 0) {
-				return null
-			}
-
-			return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${restPath.join('/')}`
-		}
-
-		if (hostname === 'github.com') {
-			const segments = pathname.split('/').filter(Boolean)
-
-			if (segments.length >= 5 && segments[2] === 'releases' && segments[3] === 'download') {
-				return url.toString()
-			}
-
-			if (segments.length >= 5) {
-				const [owner, repo, action, ref, ...restPath] = segments
-				if ((action === 'blob' || action === 'raw') && owner && repo && ref && restPath.length > 0) {
-					return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${restPath.join('/')}`
-				}
-			}
-		}
-	} catch {
-		return null
-	}
-
-	try {
-		const url = new URL(input)
-		if (!/^https?:$/i.test(url.protocol)) {
-			return null
-		}
-
-		return url.toString()
-	} catch {
-		return null
-	}
-}
+const { resolveRemoteImage } = await jiti.import('../utils/github-asset.ts')
 
 const collectStringValues = (input, result = []) => {
 	if (typeof input === 'string') {
@@ -288,9 +133,9 @@ const getRemoteImageUrlSet = (stringValues) => {
 	const remoteImageUrlSet = new Set()
 
 	for (const value of stringValues) {
-		const normalizedRemoteImageUrl = normalizeRemoteImageUrl(value)
-		if (normalizedRemoteImageUrl && isLikelyImageAsset(normalizedRemoteImageUrl)) {
-			remoteImageUrlSet.add(normalizedRemoteImageUrl)
+		const image = resolveRemoteImage(value)
+		if (image) {
+			remoteImageUrlSet.add(image.url)
 		}
 	}
 
@@ -484,31 +329,6 @@ const cleanupOrphanLocalAssets = async (expectedLocalPublicPathSet) => {
 	return removedCount
 }
 
-const resolveOutputExtension = (urlString, contentType) => {
-	return getExtensionFromUrl(urlString) ?? getExtensionFromContentType(contentType) ?? '.png'
-}
-
-const buildLocalGithubAssetPath = (urlString, contentType) => {
-	try {
-		const url = new URL(urlString)
-		const pathSegmentList = url.pathname.split('/').filter(Boolean)
-		const originalFileName = pathSegmentList.pop()
-
-		if (!url.hostname || !originalFileName) {
-			return null
-		}
-
-		const parsedFileName = path.posix.parse(originalFileName)
-		const outputExtension = resolveOutputExtension(urlString, contentType)
-		const normalizedFileName = `${parsedFileName.name}${outputExtension}`
-		const relativePath = path.posix.join(url.hostname, ...pathSegmentList, normalizedFileName)
-
-		return `/github-assets/${relativePath}`
-	} catch {
-		return null
-	}
-}
-
 const sleep = (delayMs) => {
 	return new Promise((resolve) => {
 		setTimeout(resolve, delayMs)
@@ -527,8 +347,7 @@ const downloadRemoteImage = async (urlString) => {
 		throw new Error(`HTTP ${response.status}`)
 	}
 
-	const contentType = response.headers.get('content-type') ?? ''
-	const relativePublicPath = buildLocalGithubAssetPath(urlString, contentType)
+	const relativePublicPath = resolveRemoteImage(urlString)?.localPublicPath
 	if (!relativePublicPath) {
 		throw new Error('failed to resolve local asset path')
 	}
@@ -595,7 +414,11 @@ const writeGeneratedFailureFile = async (failedUrlList) => {
 export const GITHUB_ASSET_LOCAL_FAILURE_URL_LIST = ${JSON.stringify(failedUrlList, null, '\t')} as const
 `
 
-	await fs.writeFile(GENERATED_FAILURE_FILE, fileContent, 'utf8')
+	// An unchanged failure list should not trigger another Vite update.
+	const previous = await fs.readFile(GENERATED_FAILURE_FILE, 'utf8').catch(() => null)
+	if (previous !== fileContent) {
+		await fs.writeFile(GENERATED_FAILURE_FILE, fileContent, 'utf8')
+	}
 }
 
 const main = async () => {
@@ -816,7 +639,7 @@ const main = async () => {
 	)
 
 	if (failedResults.length > 0) {
-		console.warn(`[github-assets] ${failedResults.length} asset(s) failed and will fallback to runtime proxy`)
+		console.warn(`[github-assets] ${failedResults.length} asset(s) failed; using direct URLs instead`)
 		console.warn('[github-assets] failure summary by domain:')
 		for (const summary of buildDomainSummaryList(failedResults)) {
 			console.warn(`[github-assets]   - ${summary.hostname}: ${summary.count}`)
@@ -829,6 +652,5 @@ const main = async () => {
 
 main().catch(async (error) => {
 	console.error('[github-assets] failed to prepare local mirror:', error)
-	await writeGeneratedFailureFile([])
-	console.log(`[github-assets] wrote failure manifest: ${toDisplayPath(GENERATED_FAILURE_FILE)}`)
+	await fs.rm(GENERATED_FAILURE_FILE, { force: true })
 })
