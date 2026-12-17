@@ -10,7 +10,8 @@
 		"prepare:site-data": "yarn prepare:static-data && yarn prepare:github-assets",
 		"build": "yarn prepare:site-data && node ./node_modules/nuxt/bin/nuxt.mjs build",
 		"dev": "yarn prepare:site-data && node ./node_modules/nuxt/bin/nuxt.mjs dev",
-		"dev:lan": "yarn run dev --public",
+		"dev:lan": "yarn run dev --public --envName lan",
+		"generate:icons": "node scripts/generate-icons.mjs",
 		"generate": "yarn prepare:site-data && node ./node_modules/nuxt/bin/nuxt.mjs generate",
 		"preview": "node ./node_modules/nuxt/bin/nuxt.mjs preview",
 		"postinstall": "node ./node_modules/nuxt/bin/nuxt.mjs prepare"
@@ -19,7 +20,9 @@
 		"@nuxt/devtools": "^3.4.0",
 		"@types/node": "^22.20.1",
 		"nuxt": "^3.21.10",
-		"sass": "^1.102.0"
+		"png-to-ico": "^3.0.2",
+		"sass": "^1.102.0",
+		"sharp": "^0.35.6"
 	},
 	"dependencies": {
 		"@nuxtjs/tailwindcss": "^6.14.0",

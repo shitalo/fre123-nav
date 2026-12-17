@@ -1,4 +1,10 @@
 import path from 'path'
+import { seoConfig } from './config/website'
+
+const baseURL = (process.env.NUXT_APP_BASE_URL || '/').replace(/\/?$/, '/')
+const favicon = /^(?:https?:)?\/\/|^data:/.test(seoConfig.icon)
+	? seoConfig.icon
+	: baseURL + seoConfig.icon.replace(/^\/+/, '')
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -10,25 +16,12 @@ export default defineNuxtConfig({
 		'@': path.resolve(__dirname, 'src'),
 	},
 	app: {
+		baseURL,
 		head: {
 			link: [
-				// https://www.svgrepo.com/svg/500018/light
-				// 基础 favicon
-				{ rel: 'icon', type: 'image/x-icon', href: 'favicon.ico' },
-
-				// 标准尺寸
-				{ rel: 'icon', type: 'image/png', sizes: '16x16', href: 'favicon-16x16.png' },
-				{ rel: 'icon', type: 'image/png', sizes: '32x32', href: 'favicon-32x32.png' },
-
-				// Apple 设备
-				{ rel: 'apple-touch-icon', sizes: '180x180', href: 'apple-touch-icon.png' },
-
-				// Android 设备
-				{ rel: 'icon', type: 'image/png', sizes: '192x192', href: 'web-app-manifest-192x192.png' },
-				{ rel: 'icon', type: 'image/png', sizes: '512x512', href: 'web-app-manifest-512x512.png' },
-
-				// Web App Manifest
-				{ rel: 'manifest', href: 'site.webmanifest' }
+				{ rel: 'icon', type: 'image/png', sizes: '96x96', href: favicon },
+				{ rel: 'apple-touch-icon', sizes: '180x180', href: `${baseURL}apple-touch-icon.png` },
+				{ rel: 'manifest', href: `${baseURL}site.webmanifest` },
 			],
 			meta: [
 				{
@@ -78,5 +71,9 @@ export default defineNuxtConfig({
 		'~/assets/tailwind.css',
 	],
 
-	devtools: { enabled: process.env.NODE_ENV === 'development' ? true : false },
+	devtools: { enabled: process.env.NODE_ENV === 'development' },
+	$env: {
+		// 避免调试浮层影响 iOS Safari 底部地址栏的显示。
+		lan: { devtools: { enabled: false } },
+	},
 })

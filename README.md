@@ -35,6 +35,8 @@ yarn install
 yarn dev
 ```
 
+手机访问时改用 `yarn dev:lan`，在同一局域网内打开终端显示的网络地址。此模式会关闭 Nuxt DevTools 浮层，保留热重载；普通 `yarn dev` 仍开启 DevTools。
+
 具体配置见：[数据配置](./.files/docs/config.md)，推荐基于 [Vercel](https://vercel.com/new/clone?repository-url=https://github.com/fre123-com/fre123-nav&project-name=fre123-nav&repository-name=fre123-nav&demo-title=fre123-nav&demo-description=fre123-nav&demo-url=https%3A%2F%2Ffre123.com) 一键部署：👇
 
 - [Fork](https://github.com/fre123-com/fre123-nav/fork) 本项目
@@ -42,6 +44,14 @@ yarn dev
 - 基于 Vercel 一键部署
 
 详细配置教程：[开源! 普通人如何快速免费搭建个性化导航网站](https://mp.weixin.qq.com/s/NEqY1Qb4dyJDhdtlYxjmaA)。还不懂？直接加[老胡的储物柜](https://cdn.jsdelivr.net/gh/fre123-com/fre123-info-flow@main/.files/wechat.jpeg) 沟通咨询。
+
+## 站点图标
+
+修改 `public/favicon.svg` 后运行 `yarn generate:icons`，将生成的 PNG 和 ICO 文件与 SVG 一起提交。开发和构建时不会重复生成图标。
+
+浏览器标签页使用透明图标，Apple 主屏幕和 PWA 安装图标使用白底。更换图案后，请检查圆形裁切是否遮挡图案边缘。`public/logo.png` 独立维护。
+
+部署到子目录时，在启动开发服务器或构建前设置 `NUXT_APP_BASE_URL`（例如 `/nav/`），图标与安装清单将使用该目录。
 
 ## QA
 

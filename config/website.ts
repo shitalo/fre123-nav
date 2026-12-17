@@ -8,7 +8,7 @@ export const seoConfig = {
 	title: '一个导航站',
 	description: '专注于为提供各种免费优质资源，包括影视资源、动漫番剧、软件工具等',
 	keywords: '免费资源, 优质资源, 资源聚合, 在线资源, 影视资源, 动漫番剧, 软件工具, 网盘资源',
-	icon: 'favicon.ico',
+	icon: 'favicon-96x96.png',
 } as const
 
 export const headerRightConfig = {
